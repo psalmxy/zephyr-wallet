@@ -614,6 +614,11 @@ function confirmSend(){
   const {amt,to,t}=pendingSend;pendingSend=null;
   const rec={type:'send',sym:t.sym,amt:amt,party:to.slice(0,6)+'…'+to.slice(-4),date:'Pending',status:'pending',completeAt:Date.now()+PENDING_MS};
   txs.unshift(rec);
+  // deduct balance immediately so it persists across logout/refresh
+  const price=priceOf(t);const nb=Math.max(0,numVal(t.bal)-amt);
+  t.bal=nb.toLocaleString('en-US',{maximumFractionDigits:6});
+  t.fiat='$'+(price*nb).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  renderTokens();
   document.getElementById('sendAmt').value='';document.getElementById('sendAddr').value='';checkSend();
   if(curDetailSym===t.sym)renderActivity(t.sym);
   saveState();
@@ -623,13 +628,10 @@ function confirmSend(){
 }
 function finalizeTx(rec){
   if(!rec||rec.status!=='pending')return;
-  const t=tokens.find(x=>x.sym===rec.sym);
-  if(t){const price=priceOf(t);const nb=Math.max(0,numVal(t.bal)-rec.amt);
-    t.bal=nb.toLocaleString('en-US',{maximumFractionDigits:6});
-    t.fiat='$'+(price*nb).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
   rec.status='done';rec.date='Just now';
+  const t=tokens.find(x=>x.sym===rec.sym);
   renderTokens();
-  if(curDetailSym===rec.sym)renderActivity(rec.sym);
+  if(t&&curDetailSym===rec.sym)renderActivity(rec.sym);
   saveState();
 }
 function scheduleFinalize(rec){
