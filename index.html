@@ -206,7 +206,7 @@
       <div class="nav-item" data-s="settings" onclick="go('settings')"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.05.05a2 2 0 11-2.83 2.83l-.05-.05a1.65 1.65 0 00-2.82 1.17V21a2 2 0 11-4 0v-.09A1.65 1.65 0 007 19.4a1.65 1.65 0 00-1.82.33l-.05.05a2 2 0 11-2.83-2.83l.05-.05A1.65 1.65 0 004.6 14H4.5a2 2 0 110-4h.09A1.65 1.65 0 006 7a1.65 1.65 0 00-.33-1.82l-.05-.05a2 2 0 112.83-2.83l.05.05A1.65 1.65 0 0010.5 3.6V3.5a2 2 0 114 0v.09a1.65 1.65 0 002.82 1.17l.05-.05a2 2 0 112.83 2.83l-.05.05A1.65 1.65 0 0019.4 10H20a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg><span>Settings</span></div>
     </nav>
     <div class="side-foot">
-      <button class="lock-btn" onclick="lock()"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg><span>Lock wallet</span></button>
+      <button class="lock-btn" onclick="signOut()"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg><span>Sign out</span></button>
     </div>
   </aside>
   <main class="main">
@@ -361,7 +361,7 @@
       <div class="set-item" onclick="go('currency')"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M9 9h4a2 2 0 010 4H9m0 0h5"/></svg><span class="lbl">Currency</span><span class="muted" id="curLabel" style="font-size:13px">USD</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></div>
     </div>
     <div class="set-group">
-      <div class="set-item" onclick="lock()"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke="#ef4444"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg><span class="lbl" style="color:#ef4444">Lock wallet</span></div>
+      <div class="set-item" onclick="signOut()"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke="#ef4444"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg><span class="lbl" style="color:#ef4444">Sign out</span></div>
     </div>
   </div>
 
@@ -492,12 +492,15 @@ function press(k){
     setTimeout(()=>{
       pin='';dots.forEach(d=>d.classList.remove('filled'));
       const h=document.getElementById('lockHint');
-      if(ok){if(h){h.textContent='Enter your 6-digit passcode';h.style.color='';}go('home');}
+      if(ok){if(h){h.textContent='Enter your 6-digit passcode';h.style.color='';}setSignedIn(true);go('home');}
       else if(h){h.textContent='Wrong passcode, try again';h.style.color='#ef4444';}
     },200);
   }
 }
-function lock(){go('lock');}
+function setSignedIn(v){try{v?localStorage.setItem('zephyr_signedin','1'):localStorage.removeItem('zephyr_signedin');}catch(e){}}
+function isSignedIn(){try{return localStorage.getItem('zephyr_signedin')==='1';}catch(e){return false;}}
+function signOut(){setSignedIn(false);go('lock');}
+function lock(){signOut();}
 
 // ---------- helpers ----------
 const numVal=s=>parseFloat(String(s).replace(/[$,%]/g,''))||0;
@@ -832,7 +835,7 @@ function openReceive(sym){
   go('receive');
 }
 openReceive('BTC');
-go('lock');
+go(isSignedIn()?'home':'lock');
 
 const clock=document.getElementById('clock');
 function tick(){if(clock)clock.textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
