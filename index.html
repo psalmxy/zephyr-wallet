@@ -12,16 +12,26 @@
     --green:#22c55e; --red:#ef4444; --radius:18px;
   }
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  body{background:#05070b;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-    display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px;color:var(--text)}
-  .phone{width:390px;height:800px;background:var(--bg);border-radius:42px;overflow:hidden;position:relative;
-    box-shadow:0 40px 90px rgba(0,0,0,.6);border:1px solid #1a2130;display:flex;flex-direction:column}
-  .status-bar{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:13px;font-weight:600;flex-shrink:0}
-  .status-bar .dots{display:flex;gap:5px;align-items:center}
-  .screen{flex:1;overflow-y:auto;overflow-x:hidden;display:none;flex-direction:column}
-  .screen.active{display:flex}
-  .screen::-webkit-scrollbar{display:none}
+  body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;min-height:100vh;color:var(--text)}
+  .app{display:flex;min-height:100vh}
+  .sidebar{width:248px;flex-shrink:0;background:#0d1119;border-right:1px solid var(--line);
+    display:flex;flex-direction:column;padding:22px 16px;position:sticky;top:0;height:100vh}
+  .main{flex:1;min-width:0;height:100vh;overflow-y:auto}
+  .main::-webkit-scrollbar{width:8px}.main::-webkit-scrollbar-thumb{background:var(--surface-2);border-radius:8px}
+  .screen{display:none}
+  .screen.active{display:block;max-width:860px;margin:0 auto;padding:16px 8px 60px}
+  #swap.active,#send.active,#receive.active{max-width:520px}
   .pad{padding:8px 20px 20px}
+  @media(max-width:760px){
+    .app{flex-direction:column}
+    .sidebar{width:100%;height:auto;position:sticky;top:0;z-index:10;flex-direction:row;align-items:center;gap:6px;padding:10px 12px;overflow-x:auto}
+    .main{height:auto}
+    .sidebar .brand{padding:0 8px 0 4px!important;flex-shrink:0}
+    .nav{flex-direction:row!important;margin-top:0!important;gap:2px}
+    .nav-item{flex-direction:column;font-size:11px!important;gap:3px!important;padding:6px 10px!important}
+    .side-foot{margin-top:0!important}
+    .lock-btn span{display:none}
+  }
   .row{display:flex;align-items:center}
   .between{justify-content:space-between}
   .muted{color:var(--muted)}
@@ -32,7 +42,8 @@
   .logo svg{width:17px;height:17px}
 
   /* LOCK */
-  #lock{align-items:center;justify-content:center;gap:34px;padding:40px}
+  #lock{position:fixed;inset:0;z-index:50;background:var(--bg);align-items:center;justify-content:center;gap:34px;padding:40px;flex-direction:column}
+  #lock.active{display:flex;max-width:none;margin:0;padding:40px}
   .lock-logo{width:76px;height:76px;border-radius:22px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);
     display:flex;align-items:center;justify-content:center;box-shadow:0 12px 40px rgba(59,130,246,.4)}
   .lock-logo svg{width:40px;height:40px}
@@ -68,11 +79,17 @@
   .tok-chg{font-size:13px;margin-top:2px}
   .up{color:var(--green)} .down{color:var(--red)}
 
-  /* nav */
-  .nav{height:70px;border-top:1px solid var(--line);display:flex;background:var(--bg);flex-shrink:0}
-  .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;color:var(--muted);font-size:11px;font-weight:500}
-  .nav-item svg{width:23px;height:23px;stroke:currentColor}
-  .nav-item.on{color:var(--accent)}
+  /* nav (sidebar) */
+  .sidebar .brand{padding:6px 10px 22px}
+  .nav{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+  .nav-item{display:flex;align-items:center;gap:12px;cursor:pointer;color:var(--muted);font-size:15px;font-weight:600;padding:11px 12px;border-radius:12px;transition:.12s}
+  .nav-item:hover{background:var(--surface);color:var(--text)}
+  .nav-item svg{width:21px;height:21px;stroke:currentColor;flex-shrink:0}
+  .nav-item.on{color:#fff;background:var(--accent)}
+  .side-foot{margin-top:auto}
+  .lock-btn{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border-radius:12px;background:none;color:#ef4444;font-weight:600;font-size:15px;cursor:pointer;border:none;font-family:inherit}
+  .lock-btn:hover{background:rgba(239,68,68,.1)}
+  .lock-btn svg{width:21px;height:21px;stroke:#ef4444;flex-shrink:0}
 
   /* generic header */
   .hdr{display:flex;align-items:center;gap:14px;padding:12px 20px 10px}
@@ -118,9 +135,9 @@
   .max-btns{display:flex;gap:8px;align-items:center;margin-top:12px}
   .mini-btn{background:var(--surface-2);border:1px solid var(--line);color:var(--accent);font-weight:600;font-size:12px;padding:5px 11px;border-radius:20px;cursor:pointer}
   .chev2{width:14px;height:14px;stroke:var(--muted);margin-left:-2px}
-  .picker-overlay{position:absolute;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:.2s;z-index:20}
+  .picker-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:.2s;z-index:60;padding:20px}
   .picker-overlay.show{opacity:1;pointer-events:auto}
-  .picker-sheet{background:var(--bg);width:100%;max-height:72%;border-radius:26px 26px 0 0;border-top:1px solid var(--line);padding:18px 16px;overflow-y:auto;transform:translateY(24px);transition:.2s}
+  .picker-sheet{background:var(--bg);width:100%;max-width:420px;max-height:76vh;border-radius:20px;border:1px solid var(--line);padding:18px 16px;overflow-y:auto;transform:translateY(24px);transition:.2s;box-shadow:0 30px 80px rgba(0,0,0,.6)}
   .picker-overlay.show .picker-sheet{transform:translateY(0)}
   .picker-item{display:flex;align-items:center;gap:13px;padding:12px 8px;border-radius:14px;cursor:pointer}
   .picker-item:active{background:var(--surface)}
@@ -148,7 +165,7 @@
   .set-item svg{width:20px;height:20px;stroke:var(--accent)}
   .set-item .lbl{flex:1;font-weight:500;font-size:15px}
   .set-item .chev{width:16px;height:16px;stroke:var(--muted)}
-  .toast{position:absolute;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface-2);
+  .toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%) translateY(20px);z-index:70;background:var(--surface-2);
     border:1px solid var(--line);padding:11px 20px;border-radius:30px;font-size:14px;font-weight:600;opacity:0;transition:.25s;pointer-events:none}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .detail-chart{height:140px;margin:16px 20px;border-radius:16px;background:linear-gradient(180deg,rgba(59,130,246,.15),transparent);position:relative;overflow:hidden}
@@ -156,14 +173,20 @@
 </style>
 </head>
 <body>
-<div class="phone">
-  <div class="status-bar">
-    <span id="clock">9:41</span>
-    <div class="dots">
-      <svg width="17" height="12" viewBox="0 0 17 12" fill="none"><rect x="0" y="4" width="3" height="8" rx="1" fill="#eef2f8"/><rect x="4.5" y="2" width="3" height="10" rx="1" fill="#eef2f8"/><rect x="9" y="0" width="3" height="12" rx="1" fill="#eef2f8"/><rect x="13.5" y="0" width="3" height="12" rx="1" fill="#eef2f8" opacity=".4"/></svg>
-      <svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="0.5" y="0.5" width="20" height="11" rx="3" stroke="#eef2f8" opacity=".5"/><rect x="2" y="2" width="16" height="8" rx="1.5" fill="#eef2f8"/><rect x="21.5" y="3.5" width="1.5" height="5" rx="1" fill="#eef2f8"/></svg>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><div class="logo"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2L4 6v6c0 5 3.5 8 8 10 4.5-2 8-5 8-10V6l-8-4z" fill="#fff"/></svg></div>Zephyr</div>
+    <nav class="nav" id="nav">
+      <div class="nav-item on" data-s="home" onclick="go('home')"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l9-9 9 9M5 10v10h14V10"/></svg><span>Wallet</span></div>
+      <div class="nav-item" data-s="swap" onclick="go('swap')"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5-5 5 5M7 14l5 5 5-5"/></svg><span>Swap</span></div>
+      <div class="nav-item" data-s="discover" onclick="go('discover')"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4-4"/></svg><span>Discover</span></div>
+      <div class="nav-item" data-s="settings" onclick="go('settings')"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.05.05a2 2 0 11-2.83 2.83l-.05-.05a1.65 1.65 0 00-2.82 1.17V21a2 2 0 11-4 0v-.09A1.65 1.65 0 007 19.4a1.65 1.65 0 00-1.82.33l-.05.05a2 2 0 11-2.83-2.83l.05-.05A1.65 1.65 0 004.6 14H4.5a2 2 0 110-4h.09A1.65 1.65 0 006 7a1.65 1.65 0 00-.33-1.82l-.05-.05a2 2 0 112.83-2.83l.05.05A1.65 1.65 0 0010.5 3.6V3.5a2 2 0 114 0v.09a1.65 1.65 0 002.82 1.17l.05-.05a2 2 0 112.83 2.83l-.05.05A1.65 1.65 0 0019.4 10H20a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg><span>Settings</span></div>
+    </nav>
+    <div class="side-foot">
+      <button class="lock-btn" onclick="lock()"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg><span>Lock wallet</span></button>
     </div>
-  </div>
+  </aside>
+  <main class="main">
 
   <!-- LOCK -->
   <div class="screen active" id="lock">
@@ -320,13 +343,8 @@
     </div>
   </div>
 
-  <!-- NAV -->
-  <div class="nav" id="nav" style="display:none">
-    <div class="nav-item on" data-s="home" onclick="go('home')"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l9-9 9 9M5 10v10h14V10"/></svg>Wallet</div>
-    <div class="nav-item" data-s="swap" onclick="go('swap')"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5-5 5 5M7 14l5 5 5-5"/></svg>Swap</div>
-    <div class="nav-item" data-s="discover" onclick="go('discover')"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4-4"/></svg>Discover</div>
-    <div class="nav-item" data-s="settings" onclick="go('settings')"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.05.05a2 2 0 11-2.83 2.83l-.05-.05a1.65 1.65 0 00-2.82 1.17V21a2 2 0 11-4 0v-.09A1.65 1.65 0 007 19.4a1.65 1.65 0 00-1.82.33l-.05.05a2 2 0 11-2.83-2.83l.05-.05A1.65 1.65 0 004.6 14H4.5a2 2 0 110-4h.09A1.65 1.65 0 006 7a1.65 1.65 0 00-.33-1.82l-.05-.05a2 2 0 112.83-2.83l.05.05A1.65 1.65 0 0010.5 3.6V3.5a2 2 0 114 0v.09a1.65 1.65 0 002.82 1.17l.05-.05a2 2 0 112.83 2.83l-.05.05A1.65 1.65 0 0019.4 10H20a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>Settings</div>
-  </div>
+  </main>
+</div>
 
   <!-- TOKEN PICKER -->
   <div class="picker-overlay" id="picker">
@@ -337,7 +355,6 @@
   </div>
 
   <div class="toast" id="toast"></div>
-</div>
 
 <script>
 const tokens=[
@@ -359,9 +376,9 @@ tokens.forEach(t=>{
 function go(s){
   document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));
   document.getElementById(s).classList.add('active');
-  document.getElementById(s).scrollTop=0;
+  const m=document.querySelector('.main');if(m)m.scrollTop=0;
   const nav=document.getElementById('nav');
-  nav.style.display = s==='lock' ? 'none':'flex';
+  if(nav)nav.style.display = s==='lock' ? 'none' : '';
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('on',n.dataset.s===s));
   if(s==='send')renderSend();
   if(s==='swap')renderSwap();
@@ -560,9 +577,10 @@ function openReceive(sym){
   go('receive');
 }
 openReceive('BTC');
+go('lock');
 
 const clock=document.getElementById('clock');
-function tick(){const d=new Date();clock.textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+function tick(){if(clock)clock.textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
 tick();setInterval(tick,10000);
 </script>
 </body>
