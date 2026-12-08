@@ -266,8 +266,7 @@
       <div class="action" onclick="go('swap')"><div class="circ"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5-5 5 5M7 14l5 5 5-5"/></svg></div><span>Swap</span></div>
     </div>
     <div class="sec-title">Activity</div>
-    <div class="token"><div class="tok-ico" style="background:#22c55e22;color:#22c55e">↓</div><div class="tok-main"><div class="tok-name">Received</div><div class="tok-sub">Dec 6 · from 0x9f…2a1</div></div><div class="tok-right"><div class="tok-val up">+0.42</div></div></div>
-    <div class="token"><div class="tok-ico" style="background:#ef444422;color:#ef4444">↑</div><div class="tok-main"><div class="tok-name">Sent</div><div class="tok-sub">Dec 3 · to 0x1c…8b4</div></div><div class="tok-right"><div class="tok-val down">-0.15</div></div></div>
+    <div id="dActivity"></div>
   </div>
 
   <!-- SEND -->
@@ -463,6 +462,7 @@ function openDetail(t){
   document.getElementById('dTitle').textContent=t.name;
   document.getElementById('dAmt').textContent=t.bal+' '+t.sym;
   document.getElementById('dFiat').textContent=money(numVal(t.fiat));curRecv=t.sym;
+  renderActivity(t.sym);
   let pts=[],y=90;for(let x=0;x<=300;x+=15){y+=(Math.random()-.45)*28;y=Math.max(20,Math.min(120,y));pts.push(x+','+y);}
   document.getElementById('chartLine').setAttribute('points',pts.join(' '));
   go('detail');
@@ -538,9 +538,30 @@ function sendTx(){
   sendT.fiat='$'+(price*newBal).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   const sym=sendT.sym;
   document.getElementById('sendAmt').value='';document.getElementById('sendAddr').value='';checkSend();
+  txs.unshift({type:'send',sym:sym,amt:amt,party:to.slice(0,6)+'…'+to.slice(-4),date:'Just now'});
   renderTokens();
   toast(`Sent ${fmtAmt(amt)} ${sym} to ${to.slice(0,8)}…${to.slice(-4)}`);
   setTimeout(()=>go('home'),1000);
+}
+let txs=[
+  {type:'recv',sym:'BTC',amt:0.42,party:'bc1q9f…2a1',date:'Dec 6'},
+  {type:'send',sym:'BTC',amt:0.15,party:'bc1q1c…8b4',date:'Dec 3'},
+  {type:'recv',sym:'ETH',amt:1.20,party:'0x9f…2a1',date:'Dec 1'},
+  {type:'recv',sym:'SOL',amt:12,party:'7Np…T4K2',date:'Nov 28'},
+  {type:'send',sym:'USDC',amt:250,party:'0x1c…8b4',date:'Nov 25'},
+];
+function renderActivity(sym){
+  const box=document.getElementById('dActivity');if(!box)return;box.innerHTML='';
+  const items=txs.filter(t=>t.sym===sym);
+  if(!items.length){box.innerHTML='<div class="muted" style="padding:10px 20px;font-size:14px">No activity yet</div>';return;}
+  items.forEach(t=>{
+    const inb=t.type==='recv';
+    const el=document.createElement('div');el.className='token';
+    el.innerHTML=`<div class="tok-ico" style="background:${inb?'#22c55e22':'#ef444422'};color:${inb?'#22c55e':'#ef4444'}">${inb?'↓':'↑'}</div>
+      <div class="tok-main"><div class="tok-name">${inb?'Received':'Sent'}</div><div class="tok-sub">${t.date} · ${inb?'from':'to'} ${t.party}</div></div>
+      <div class="tok-right"><div class="tok-val ${inb?'up':'down'}">${inb?'+':'-'}${fmtAmt(t.amt)} ${t.sym}</div></div>`;
+    box.appendChild(el);
+  });
 }
 
 // ---------- SWAP ----------
