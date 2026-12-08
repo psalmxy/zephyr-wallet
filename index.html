@@ -24,12 +24,14 @@
   .pad{padding:8px 20px 20px}
   @media(max-width:760px){
     .app{flex-direction:column}
-    .sidebar{width:100%;height:auto;position:sticky;top:0;z-index:10;flex-direction:row;align-items:center;gap:6px;padding:10px 12px;overflow-x:auto}
-    .main{height:auto}
-    .sidebar .brand{padding:0 8px 0 4px!important;flex-shrink:0}
-    .nav{flex-direction:row!important;margin-top:0!important;gap:2px}
+    .main{height:auto;padding-bottom:80px}
+    .sidebar{position:fixed;left:0;right:0;bottom:0;width:100%;height:auto;flex-direction:row;align-items:center;justify-content:space-between;gap:4px;padding:8px 10px;border-right:none;border-top:1px solid var(--line);z-index:20;background:#0d1119}
+    .sidebar .brand{display:none}
+    .nav{flex-direction:row!important;margin:0!important;gap:2px;flex:1;justify-content:space-around}
     .nav-item{flex-direction:column;font-size:11px!important;gap:3px!important;padding:6px 10px!important}
-    .side-foot{margin-top:0!important}
+    .nav-item.on{background:none;color:var(--accent)}
+    .side-foot{margin:0!important}
+    .lock-btn{padding:6px 10px!important;flex-direction:column;gap:3px;font-size:11px}
     .lock-btn span{display:none}
   }
   .row{display:flex;align-items:center}
@@ -501,6 +503,20 @@ function setSignedIn(v){try{v?localStorage.setItem('zephyr_signedin','1'):localS
 function isSignedIn(){try{return localStorage.getItem('zephyr_signedin')==='1';}catch(e){return false;}}
 function signOut(){setSignedIn(false);go('lock');}
 function lock(){signOut();}
+const LS='zephyr_state';
+function saveState(){try{localStorage.setItem(LS,JSON.stringify({
+  bal:tokens.map(t=>({sym:t.sym,bal:t.bal,fiat:t.fiat})),
+  txs:txs,cur:curCode,nets:networks.map(n=>({id:n.id,on:n.on})),contacts:contacts,pass:PASSCODE
+}));}catch(e){}}
+function loadState(){try{
+  const s=JSON.parse(localStorage.getItem(LS)||'null');if(!s)return;
+  if(Array.isArray(s.bal))s.bal.forEach(b=>{const t=tokens.find(x=>x.sym===b.sym);if(t){t.bal=b.bal;t.fiat=b.fiat;}});
+  if(Array.isArray(s.txs))txs=s.txs;
+  if(s.cur&&currencies[s.cur])curCode=s.cur;
+  if(Array.isArray(s.nets))s.nets.forEach(n=>{const nn=networks.find(x=>x.id===n.id);if(nn)nn.on=n.on;});
+  if(Array.isArray(s.contacts))contacts=s.contacts;
+  if(typeof s.pass==='string'&&s.pass)PASSCODE=s.pass;
+}catch(e){}}
 
 // ---------- helpers ----------
 const numVal=s=>parseFloat(String(s).replace(/[$,%]/g,''))||0;
@@ -566,24 +582,35 @@ let curDetailSym=null, shownPendingRec=null;
 function confirmSend(){
   if(!pendingSend)return;
   const {amt,to,t}=pendingSend;pendingSend=null;
-  const price=priceOf(t);
-  const rec={type:'send',sym:t.sym,amt:amt,party:to.slice(0,6)+'…'+to.slice(-4),date:'Pending',status:'pending'};
+  const rec={type:'send',sym:t.sym,amt:amt,party:to.slice(0,6)+'…'+to.slice(-4),date:'Pending',status:'pending',completeAt:Date.now()+PENDING_MS};
   txs.unshift(rec);
   document.getElementById('sendAmt').value='';document.getElementById('sendAddr').value='';checkSend();
   if(curDetailSym===t.sym)renderActivity(t.sym);
+  saveState();
   shownPendingRec=rec;
   showPending(amt,to,t);
-  setTimeout(()=>{
-    const nb=numVal(t.bal)-amt;
+  scheduleFinalize(rec);
+}
+function finalizeTx(rec){
+  if(!rec||rec.status!=='pending')return;
+  const t=tokens.find(x=>x.sym===rec.sym);
+  if(t){const price=priceOf(t);const nb=Math.max(0,numVal(t.bal)-rec.amt);
     t.bal=nb.toLocaleString('en-US',{maximumFractionDigits:6});
-    t.fiat='$'+(price*nb).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-    rec.date='Just now';rec.status='done';
-    renderTokens();
-    if(curDetailSym===t.sym)renderActivity(t.sym);
+    t.fiat='$'+(price*nb).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+  rec.status='done';rec.date='Just now';
+  renderTokens();
+  if(curDetailSym===rec.sym)renderActivity(rec.sym);
+  saveState();
+}
+function scheduleFinalize(rec){
+  const delay=Math.max(0,(rec.completeAt||0)-Date.now());
+  setTimeout(()=>{
+    const t=tokens.find(x=>x.sym===rec.sym);const price=t?priceOf(t):0;
+    finalizeTx(rec);
     const ov=document.getElementById('sendReview');
-    if(ov.classList.contains('show')&&shownPendingRec===rec)showCompleted(amt,to,t,price);
-    else toast(`Completed: ${fmtAmt(amt)} ${t.sym} sent`);
-  },PENDING_MS);
+    if(ov&&ov.classList.contains('show')&&shownPendingRec===rec)showCompleted(rec,price);
+    else toast(`Completed: ${fmtAmt(rec.amt)} ${rec.sym} sent`);
+  },delay);
 }
 function showPending(amt,to,t){
   document.getElementById('reviewSheet').innerHTML=`<div style="text-align:center;padding:22px 10px 8px">
@@ -594,13 +621,13 @@ function showPending(amt,to,t){
     <div class="muted" style="margin-top:14px;font-size:13px;line-height:1.5">This can take up to 3 minutes. You can close this — it keeps processing and your balance updates when it completes.</div>
     <button class="btn" style="width:calc(100% - 12px);margin:18px 6px 4px;background:var(--surface-2);height:48px;border-radius:14px;color:var(--text)" onclick="closeReview()">Close</button></div>`;
 }
-function showCompleted(amt,to,t,price){
+function showCompleted(rec,price){
   document.getElementById('reviewSheet').innerHTML=`<div style="text-align:center;padding:22px 10px 8px">
     <div style="width:66px;height:66px;border-radius:50%;background:rgba(34,197,94,.15);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
       <svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:34px;height:34px"><path d="M20 6L9 17l-5-5"/></svg></div>
     <div style="font-size:20px;font-weight:700">Transaction completed</div>
-    <div class="muted" style="margin-top:6px">${fmtAmt(amt)} ${t.sym} sent · ${money(amt*price)}</div>
-    <div class="muted" style="margin-top:2px;font-size:13px">to ${to.slice(0,10)}…${to.slice(-6)}</div>
+    <div class="muted" style="margin-top:6px">${fmtAmt(rec.amt)} ${rec.sym} sent · ${money(rec.amt*price)}</div>
+    <div class="muted" style="margin-top:2px;font-size:13px">to ${rec.party}</div>
     <button class="btn big-btn" style="margin:20px 6px 4px;width:calc(100% - 12px)" onclick="closeReview();go('home')">Done</button></div>`;
 }
 let txs=[
@@ -747,7 +774,7 @@ function renderNetworks(){
     el.innerHTML=`<span class="lbl">${n.name}</span><div class="toggle ${n.on?'on':''}"></div>`;
     el.querySelector('.toggle').onclick=()=>{
       if(n.on && networks.filter(x=>x.on).length===1){toast('At least one network must stay on');return;}
-      n.on=!n.on;renderNetworks();renderTokens();updateNetCount();
+      n.on=!n.on;renderNetworks();renderTokens();updateNetCount();saveState();
     };
     box.appendChild(el);
   });
@@ -759,7 +786,7 @@ function renderCurrency(){
   Object.keys(currencies).forEach(code=>{
     const el=document.createElement('div');el.className='opt'+(code===curCode?' sel':'');
     el.innerHTML=`<span class="lbl">${code} <span class="muted">${currencies[code].s}</span></span><svg class="okc" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>`;
-    el.onclick=()=>{curCode=code;renderCurrency();renderTokens();const l=document.getElementById('curLabel');if(l)l.textContent=code;toast('Currency set to '+code);};
+    el.onclick=()=>{curCode=code;renderCurrency();renderTokens();const l=document.getElementById('curLabel');if(l)l.textContent=code;saveState();toast('Currency set to '+code);};
     box.appendChild(el);
   });
 }
@@ -778,7 +805,7 @@ function renderAB(){
 function addContact(){
   const n=document.getElementById('abName').value.trim(), a=document.getElementById('abAddr').value.trim();
   if(n.length<1||a.length<8){toast('Enter a name and a valid address');return;}
-  contacts.push({n,a});document.getElementById('abName').value='';document.getElementById('abAddr').value='';renderAB();toast('Contact saved');
+  contacts.push({n,a});document.getElementById('abName').value='';document.getElementById('abAddr').value='';renderAB();saveState();toast('Contact saved');
 }
 
 // ---------- SETTINGS: recovery phrase ----------
@@ -798,12 +825,15 @@ function changePasscode(){
   if(cur!==PASSCODE){msg.textContent='Current passcode is incorrect';return;}
   if(!/^\d{6}$/.test(nw)){msg.textContent='New passcode must be exactly 6 digits';return;}
   if(nw!==cf){msg.textContent='New passcodes do not match';return;}
-  PASSCODE=nw;msg.style.color='var(--green)';msg.textContent='Passcode updated successfully';
+  PASSCODE=nw;saveState();msg.style.color='var(--green)';msg.textContent='Passcode updated successfully';
   document.getElementById('pcCur').value=document.getElementById('pcNew').value=document.getElementById('pcConf').value='';
   toast('Passcode updated');
 }
 
+loadState();
 renderSend();renderSwap();renderChips();renderTrend();renderDapps();renderTokens();updateNetCount();
+const _cl=document.getElementById('curLabel');if(_cl)_cl.textContent=curCode;
+txs.forEach(r=>{if(r.status==='pending')scheduleFinalize(r);});
 
 let toastT;
 function toast(msg){
