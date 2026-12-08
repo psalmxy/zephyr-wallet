@@ -202,7 +202,7 @@
       <div class="dot"></div><div class="dot"></div><div class="dot"></div>
     </div>
     <div class="keypad" id="keypad"></div>
-    <div class="muted" style="font-size:13px">Any 6 digits unlock the demo</div>
+    <div class="muted" id="lockHint" style="font-size:13px">Enter your 6-digit passcode</div>
   </div>
 
   <!-- HOME -->
@@ -403,7 +403,15 @@ function press(k){
   if(k==='⌫'){pin=pin.slice(0,-1);}else if(pin.length<6){pin+=k;}
   const dots=document.querySelectorAll('#pinDots .dot');
   dots.forEach((d,i)=>d.classList.toggle('filled',i<pin.length));
-  if(pin.length===6){setTimeout(()=>{pin='';dots.forEach(d=>d.classList.remove('filled'));go('home');},200);}
+  if(pin.length===6){
+    const ok=pin==='134679';
+    setTimeout(()=>{
+      pin='';dots.forEach(d=>d.classList.remove('filled'));
+      const h=document.getElementById('lockHint');
+      if(ok){if(h){h.textContent='Enter your 6-digit passcode';h.style.color='';}go('home');}
+      else if(h){h.textContent='Wrong passcode, try again';h.style.color='#ef4444';}
+    },200);
+  }
 }
 function lock(){go('lock');}
 
