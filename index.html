@@ -287,7 +287,7 @@
     </div>
     <div class="rate"><span>Network</span><span id="sendNet"></span></div>
     <div class="rate" style="margin-top:-8px"><span>Network fee (est.)</span><span id="sendFee"></span></div>
-    <button class="btn big-btn" id="sendBtn" disabled onclick="sendTx()">Send</button>
+    <button class="btn big-btn" id="sendBtn" disabled onclick="openSendReview()">Send</button>
   </div>
 
   <!-- RECEIVE -->
@@ -410,6 +410,11 @@
   </main>
 </div>
 
+  <!-- SEND REVIEW -->
+  <div class="picker-overlay" id="sendReview">
+    <div class="picker-sheet" id="reviewSheet"></div>
+  </div>
+
   <!-- TOKEN PICKER -->
   <div class="picker-overlay" id="picker">
     <div class="picker-sheet">
@@ -528,20 +533,47 @@ function checkSend(){
   btn.disabled=!(a.length>6 && amt>0 && !over);
   btn.textContent=over?'Insufficient balance':'Send';
 }
-function sendTx(){
+let pendingSend=null;
+function openSendReview(){
   const amt=parseFloat(document.getElementById('sendAmt').value)||0;
   const to=document.getElementById('sendAddr').value.trim();
   if(amt<=0||to.length<6||amt>numVal(sendT.bal))return;
-  const price=priceOf(sendT);
-  const newBal=numVal(sendT.bal)-amt;
-  sendT.bal=newBal.toLocaleString('en-US',{maximumFractionDigits:6});
-  sendT.fiat='$'+(price*newBal).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-  const sym=sendT.sym;
-  document.getElementById('sendAmt').value='';document.getElementById('sendAddr').value='';checkSend();
-  txs.unshift({type:'send',sym:sym,amt:amt,party:to.slice(0,6)+'…'+to.slice(-4),date:'Just now'});
+  pendingSend={amt,to,t:sendT};
+  const sheet=document.getElementById('reviewSheet');
+  sheet.innerHTML=`
+    <div class="row between" style="padding:2px 6px 10px"><h2 style="font-size:18px;font-weight:700">Review transfer</h2><div class="back" onclick="closeReview()"><svg viewBox="0 0 24 24" fill="none" stroke="#eef2f8" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
+    <div style="text-align:center;padding:4px 0 10px">
+      <div class="tok-ico" style="width:52px;height:52px;margin:0 auto 12px;background:${sendT.color};font-size:20px">${sendT.g}</div>
+      <div style="font-size:30px;font-weight:700">${fmtAmt(amt)} ${sendT.sym}</div>
+      <div class="muted" style="margin-top:4px">${money(amt*priceOf(sendT))}</div>
+    </div>
+    <div class="rate"><span>To</span><span>${to.slice(0,10)}…${to.slice(-6)}</span></div>
+    <div class="rate" style="margin-top:-8px"><span>Network</span><span>${meta[sendT.sym].net}</span></div>
+    <div class="rate" style="margin-top:-8px"><span>Network fee (est.)</span><span>${meta[sendT.sym].fee}</span></div>
+    <button class="btn big-btn" style="margin:14px 6px 8px;width:calc(100% - 12px)" onclick="confirmSend()">Confirm & Send</button>
+    <button class="btn" style="width:calc(100% - 12px);margin:0 6px 2px;background:var(--surface-2);height:48px;border-radius:14px;color:var(--text)" onclick="closeReview()">Cancel</button>`;
+  document.getElementById('sendReview').classList.add('show');
+}
+function closeReview(){document.getElementById('sendReview').classList.remove('show');}
+function confirmSend(){
+  if(!pendingSend)return;
+  const {amt,to,t}=pendingSend;
+  const price=priceOf(t);
+  const newBal=numVal(t.bal)-amt;
+  t.bal=newBal.toLocaleString('en-US',{maximumFractionDigits:6});
+  t.fiat='$'+(price*newBal).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  txs.unshift({type:'send',sym:t.sym,amt:amt,party:to.slice(0,6)+'…'+to.slice(-4),date:'Just now'});
   renderTokens();
-  toast(`Sent ${fmtAmt(amt)} ${sym} to ${to.slice(0,8)}…${to.slice(-4)}`);
-  setTimeout(()=>go('home'),1000);
+  document.getElementById('sendAmt').value='';document.getElementById('sendAddr').value='';checkSend();
+  const sheet=document.getElementById('reviewSheet');
+  sheet.innerHTML=`<div style="text-align:center;padding:22px 10px 8px">
+    <div style="width:66px;height:66px;border-radius:50%;background:rgba(34,197,94,.15);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:34px;height:34px"><path d="M20 6L9 17l-5-5"/></svg></div>
+    <div style="font-size:20px;font-weight:700">Transaction completed</div>
+    <div class="muted" style="margin-top:6px">${fmtAmt(amt)} ${t.sym} sent · ${money(amt*price)}</div>
+    <div class="muted" style="margin-top:2px;font-size:13px">to ${to.slice(0,10)}…${to.slice(-6)}</div>
+    <button class="btn big-btn" style="margin:20px 6px 4px;width:calc(100% - 12px)" onclick="closeReview();go('home')">Done</button></div>`;
+  pendingSend=null;
 }
 let txs=[
   {type:'recv',sym:'BTC',amt:0.42,party:'bc1q9f…2a1',date:'Dec 6'},
