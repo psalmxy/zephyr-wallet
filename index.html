@@ -288,7 +288,7 @@
     </div>
     <div class="rate"><span>Network</span><span id="sendNet"></span></div>
     <div class="rate" style="margin-top:-8px"><span>Network fee (est.)</span><span id="sendFee"></span></div>
-    <button class="btn big-btn" id="sendBtn" disabled onclick="toast('Demo — no transaction broadcast')">Review</button>
+    <button class="btn big-btn" id="sendBtn" disabled onclick="sendTx()">Send</button>
   </div>
 
   <!-- RECEIVE -->
@@ -526,7 +526,21 @@ function checkSend(){
   const over=amt>numVal(sendT.bal);
   const btn=document.getElementById('sendBtn');
   btn.disabled=!(a.length>6 && amt>0 && !over);
-  btn.textContent=over?'Insufficient balance':'Review';
+  btn.textContent=over?'Insufficient balance':'Send';
+}
+function sendTx(){
+  const amt=parseFloat(document.getElementById('sendAmt').value)||0;
+  const to=document.getElementById('sendAddr').value.trim();
+  if(amt<=0||to.length<6||amt>numVal(sendT.bal))return;
+  const price=priceOf(sendT);
+  const newBal=numVal(sendT.bal)-amt;
+  sendT.bal=newBal.toLocaleString('en-US',{maximumFractionDigits:6});
+  sendT.fiat='$'+(price*newBal).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const sym=sendT.sym;
+  document.getElementById('sendAmt').value='';document.getElementById('sendAddr').value='';checkSend();
+  renderTokens();
+  toast(`Sent ${fmtAmt(amt)} ${sym} to ${to.slice(0,8)}…${to.slice(-4)}`);
+  setTimeout(()=>go('home'),1000);
 }
 
 // ---------- SWAP ----------
