@@ -265,10 +265,11 @@
     <div class="detail-chart">
       <svg viewBox="0 0 300 140" preserveAspectRatio="none"><polyline id="chartLine" fill="none" stroke="#3b82f6" stroke-width="2" points=""/></svg>
     </div>
-    <div class="actions" style="grid-template-columns:repeat(3,1fr)">
+    <div class="actions" style="grid-template-columns:repeat(4,1fr)">
       <div class="action" onclick="go('send')"><div class="circ"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div><span>Send</span></div>
       <div class="action" onclick="openReceive(curRecv)"><div class="circ"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg></div><span>Receive</span></div>
       <div class="action" onclick="go('swap')"><div class="circ"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5-5 5 5M7 14l5 5 5-5"/></svg></div><span>Swap</span></div>
+      <div class="action" onclick="openWithdrawInfo()"><div class="circ"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7 7 7-7"/><path d="M5 21h14"/></svg></div><span>Withdraw</span></div>
     </div>
     <div class="sec-title">Activity</div>
     <div id="dActivity"></div>
@@ -418,6 +419,24 @@
   <!-- SEND REVIEW -->
   <div class="picker-overlay" id="sendReview">
     <div class="picker-sheet" id="reviewSheet"></div>
+  </div>
+
+  <!-- WITHDRAWAL (educational scam-awareness) -->
+  <div class="picker-overlay" id="withdrawModal">
+    <div class="picker-sheet" style="max-width:400px">
+      <div style="text-align:center;padding:8px 6px 2px">
+        <div style="width:58px;height:58px;border-radius:50%;background:rgba(239,68,68,.12);display:flex;align-items:center;justify-content:center;margin:0 auto 14px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:30px;height:30px"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg></div>
+        <h2 style="font-size:20px;font-weight:700">Withdrawal failed</h2>
+        <p class="muted" style="margin-top:10px">Your withdrawal request could not be completed.</p>
+      </div>
+      <div style="margin:14px 6px 10px;background:rgba(239,68,68,.1);border-radius:14px;padding:16px">
+        <div class="muted" style="font-size:13px">Alleged processing fee</div>
+        <div style="font-size:28px;font-weight:700;color:#f87171;margin-top:4px">$6,800.00</div>
+      </div>
+      <div class="warn" style="margin:0 6px 6px"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16.5v.01"/></svg><span><b>Educational example.</b> A demand for an advance fee to "release" cryptocurrency is a classic scam warning sign. Real networks never charge a flat deposit to unlock a withdrawal. Never send money to receive money.</span></div>
+      <button class="btn" style="width:calc(100% - 12px);margin:6px 6px 4px;background:var(--surface-2);height:48px;border-radius:14px;color:var(--text)" onclick="closeWithdraw()">Close</button>
+    </div>
   </div>
 
   <!-- TOKEN PICKER -->
@@ -577,6 +596,8 @@ function openSendReview(){
   document.getElementById('sendReview').classList.add('show');
 }
 function closeReview(){document.getElementById('sendReview').classList.remove('show');}
+function openWithdrawInfo(){document.getElementById('withdrawModal').classList.add('show');}
+function closeWithdraw(){document.getElementById('withdrawModal').classList.remove('show');}
 const PENDING_MS=180000; // pending window before completion (up to 3 min; lower this to test faster)
 let curDetailSym=null, shownPendingRec=null;
 function confirmSend(){
