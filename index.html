@@ -356,6 +356,7 @@
     <div class="set-group">
       <div class="set-item" onclick="go('recovery')"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 2L4 6v6c0 5 3.5 8 8 10 4.5-2 8-5 8-10V6l-8-4z"/></svg><span class="lbl">Backup & recovery phrase</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></div>
       <div class="set-item" onclick="go('security')"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg><span class="lbl">Security · passcode</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></div>
+      <div class="set-item" onclick="go('chgpwd')"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 17v-2m0 0a3 3 0 100-6 3 3 0 000 6zM21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span class="lbl">Change password</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></div>
     </div>
     <div class="set-group">
       <div class="set-item" onclick="go('networks')"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 010 20M12 2a15 15 0 000 20"/></svg><span class="lbl">Networks</span><span class="muted" id="netCount" style="font-size:13px"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></div>
@@ -386,6 +387,15 @@
     <div class="field"><label>Confirm new passcode</label><input id="pcConf" type="password" inputmode="numeric" maxlength="6" placeholder="••••••"></div>
     <div class="sub-note" id="pcMsg"></div>
     <button class="btn big-btn" onclick="changePasscode()">Update passcode</button>
+  </div>
+
+  <!-- CHANGE PASSWORD -->
+  <div class="screen" id="chgpwd">
+    <div class="hdr"><div class="back" onclick="go('settings')"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></div><h2>Change password</h2></div>
+    <div class="field"><label>Old password</label><input id="pwOld" type="password" placeholder="Enter current password"></div>
+    <div class="field"><label>New password</label><input id="pwNew" type="password" placeholder="Enter new password"></div>
+    <div class="sub-note" id="pwMsg"></div>
+    <button class="btn big-btn" onclick="changePassword()">Update password</button>
   </div>
 
   <!-- NETWORKS -->
@@ -523,7 +533,7 @@ function lock(){signOut();}
 const LS='zephyr_state';
 function saveState(){try{localStorage.setItem(LS,JSON.stringify({
   bal:tokens.map(t=>({sym:t.sym,bal:t.bal,fiat:t.fiat})),
-  txs:txs,cur:curCode,nets:networks.map(n=>({id:n.id,on:n.on})),contacts:contacts,pass:PASSCODE
+  txs:txs,cur:curCode,nets:networks.map(n=>({id:n.id,on:n.on})),contacts:contacts,pass:PASSCODE,pwd:PASSWORD
 }));}catch(e){}}
 function loadState(){try{
   const s=JSON.parse(localStorage.getItem(LS)||'null');if(!s)return;
@@ -533,6 +543,7 @@ function loadState(){try{
   if(Array.isArray(s.nets))s.nets.forEach(n=>{const nn=networks.find(x=>x.id===n.id);if(nn)nn.on=n.on;});
   if(Array.isArray(s.contacts))contacts=s.contacts;
   if(typeof s.pass==='string'&&s.pass)PASSCODE=s.pass;
+  if(typeof s.pwd==='string'&&s.pwd)PASSWORD=s.pwd;
 }catch(e){}}
 
 // ---------- helpers ----------
@@ -835,6 +846,18 @@ function renderSeed(){
 }
 function revealSeed(){document.getElementById('seedGrid').classList.remove('blur');document.getElementById('revealOv').style.display='none';}
 function copySeed(){navigator.clipboard?.writeText(SEED.join(' ')).catch(()=>{});toast('Phrase copied (demo)');}
+
+// ---------- SETTINGS: password ----------
+let PASSWORD='zephyr123';
+function changePassword(){
+  const old=document.getElementById('pwOld').value,nw=document.getElementById('pwNew').value;
+  const msg=document.getElementById('pwMsg');msg.style.color='#ef4444';
+  if(old!==PASSWORD){msg.textContent='Old password is incorrect';return;}
+  if(!nw){msg.textContent='New password cannot be empty';return;}
+  PASSWORD=nw;saveState();msg.style.color='var(--green)';msg.textContent='Password updated successfully';
+  document.getElementById('pwOld').value=document.getElementById('pwNew').value='';
+  toast('Password updated');
+}
 
 // ---------- SETTINGS: passcode ----------
 let PASSCODE='134679';
