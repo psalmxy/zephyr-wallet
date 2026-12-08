@@ -185,6 +185,9 @@
   .ab-item{display:flex;align-items:center;gap:13px;padding:13px 16px;border-bottom:1px solid var(--line)}
   .ab-item:last-child{border-bottom:none}
   .ab-ava{width:38px;height:38px;border-radius:50%;background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--accent);flex-shrink:0}
+  .spinner{width:52px;height:52px;border-radius:50%;border:4px solid var(--surface-2);border-top-color:var(--accent);animation:spin .9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .pend-pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px;background:rgba(230,169,78,.15);color:#e6a94e}
   .toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%) translateY(20px);z-index:70;background:var(--surface-2);
     border:1px solid var(--line);padding:11px 20px;border-radius:30px;font-size:14px;font-weight:600;opacity:0;transition:.25s;pointer-events:none}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -466,7 +469,7 @@ function go(s){
 function openDetail(t){
   document.getElementById('dTitle').textContent=t.name;
   document.getElementById('dAmt').textContent=t.bal+' '+t.sym;
-  document.getElementById('dFiat').textContent=money(numVal(t.fiat));curRecv=t.sym;
+  document.getElementById('dFiat').textContent=money(numVal(t.fiat));curRecv=t.sym;curDetailSym=t.sym;
   renderActivity(t.sym);
   let pts=[],y=90;for(let x=0;x<=300;x+=15){y+=(Math.random()-.45)*28;y=Math.max(20,Math.min(120,y));pts.push(x+','+y);}
   document.getElementById('chartLine').setAttribute('points',pts.join(' '));
@@ -555,25 +558,47 @@ function openSendReview(){
   document.getElementById('sendReview').classList.add('show');
 }
 function closeReview(){document.getElementById('sendReview').classList.remove('show');}
+const PENDING_MS=180000; // pending window before completion (up to 3 min; lower this to test faster)
+let curDetailSym=null, shownPendingRec=null;
 function confirmSend(){
   if(!pendingSend)return;
-  const {amt,to,t}=pendingSend;
+  const {amt,to,t}=pendingSend;pendingSend=null;
   const price=priceOf(t);
-  const newBal=numVal(t.bal)-amt;
-  t.bal=newBal.toLocaleString('en-US',{maximumFractionDigits:6});
-  t.fiat='$'+(price*newBal).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-  txs.unshift({type:'send',sym:t.sym,amt:amt,party:to.slice(0,6)+'…'+to.slice(-4),date:'Just now'});
-  renderTokens();
+  const rec={type:'send',sym:t.sym,amt:amt,party:to.slice(0,6)+'…'+to.slice(-4),date:'Pending',status:'pending'};
+  txs.unshift(rec);
   document.getElementById('sendAmt').value='';document.getElementById('sendAddr').value='';checkSend();
-  const sheet=document.getElementById('reviewSheet');
-  sheet.innerHTML=`<div style="text-align:center;padding:22px 10px 8px">
+  if(curDetailSym===t.sym)renderActivity(t.sym);
+  shownPendingRec=rec;
+  showPending(amt,to,t);
+  setTimeout(()=>{
+    const nb=numVal(t.bal)-amt;
+    t.bal=nb.toLocaleString('en-US',{maximumFractionDigits:6});
+    t.fiat='$'+(price*nb).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+    rec.date='Just now';rec.status='done';
+    renderTokens();
+    if(curDetailSym===t.sym)renderActivity(t.sym);
+    const ov=document.getElementById('sendReview');
+    if(ov.classList.contains('show')&&shownPendingRec===rec)showCompleted(amt,to,t,price);
+    else toast(`Completed: ${fmtAmt(amt)} ${t.sym} sent`);
+  },PENDING_MS);
+}
+function showPending(amt,to,t){
+  document.getElementById('reviewSheet').innerHTML=`<div style="text-align:center;padding:22px 10px 8px">
+    <div class="spinner" style="margin:0 auto 16px"></div>
+    <div style="font-size:20px;font-weight:700">Transaction pending</div>
+    <div class="muted" style="margin-top:6px">${fmtAmt(amt)} ${t.sym} · ${money(amt*priceOf(t))}</div>
+    <div class="muted" style="margin-top:2px;font-size:13px">to ${to.slice(0,10)}…${to.slice(-6)}</div>
+    <div class="muted" style="margin-top:14px;font-size:13px;line-height:1.5">This can take up to 3 minutes. You can close this — it keeps processing and your balance updates when it completes.</div>
+    <button class="btn" style="width:calc(100% - 12px);margin:18px 6px 4px;background:var(--surface-2);height:48px;border-radius:14px;color:var(--text)" onclick="closeReview()">Close</button></div>`;
+}
+function showCompleted(amt,to,t,price){
+  document.getElementById('reviewSheet').innerHTML=`<div style="text-align:center;padding:22px 10px 8px">
     <div style="width:66px;height:66px;border-radius:50%;background:rgba(34,197,94,.15);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
       <svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:34px;height:34px"><path d="M20 6L9 17l-5-5"/></svg></div>
     <div style="font-size:20px;font-weight:700">Transaction completed</div>
     <div class="muted" style="margin-top:6px">${fmtAmt(amt)} ${t.sym} sent · ${money(amt*price)}</div>
     <div class="muted" style="margin-top:2px;font-size:13px">to ${to.slice(0,10)}…${to.slice(-6)}</div>
     <button class="btn big-btn" style="margin:20px 6px 4px;width:calc(100% - 12px)" onclick="closeReview();go('home')">Done</button></div>`;
-  pendingSend=null;
 }
 let txs=[
   {type:'recv',sym:'BTC',amt:0.42,party:'bc1q9f…2a1',date:'Dec 6'},
@@ -588,10 +613,14 @@ function renderActivity(sym){
   if(!items.length){box.innerHTML='<div class="muted" style="padding:10px 20px;font-size:14px">No activity yet</div>';return;}
   items.forEach(t=>{
     const inb=t.type==='recv';
+    const pend=t.status==='pending';
+    const name=pend?'Sending…':(inb?'Received':'Sent');
+    const sub=pend?`<span class="pend-pill">Pending</span> · to ${t.party}`:`${t.date} · ${inb?'from':'to'} ${t.party}`;
+    const valCls=pend?'':(inb?'up':'down');
     const el=document.createElement('div');el.className='token';
-    el.innerHTML=`<div class="tok-ico" style="background:${inb?'#22c55e22':'#ef444422'};color:${inb?'#22c55e':'#ef4444'}">${inb?'↓':'↑'}</div>
-      <div class="tok-main"><div class="tok-name">${inb?'Received':'Sent'}</div><div class="tok-sub">${t.date} · ${inb?'from':'to'} ${t.party}</div></div>
-      <div class="tok-right"><div class="tok-val ${inb?'up':'down'}">${inb?'+':'-'}${fmtAmt(t.amt)} ${t.sym}</div></div>`;
+    el.innerHTML=`<div class="tok-ico" style="background:${pend?'rgba(230,169,78,.15)':(inb?'#22c55e22':'#ef444422')};color:${pend?'#e6a94e':(inb?'#22c55e':'#ef4444')}">${pend?'⏱':(inb?'↓':'↑')}</div>
+      <div class="tok-main"><div class="tok-name">${name}</div><div class="tok-sub">${sub}</div></div>
+      <div class="tok-right"><div class="tok-val ${valCls}" style="${pend?'color:#e6a94e':''}">${inb?'+':'-'}${fmtAmt(t.amt)} ${t.sym}</div></div>`;
     box.appendChild(el);
   });
 }
