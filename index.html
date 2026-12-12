@@ -538,7 +538,7 @@ function saveState(){try{localStorage.setItem(LS,JSON.stringify({
 function loadState(){try{
   const s=JSON.parse(localStorage.getItem(LS)||'null');if(!s)return;
   if(Array.isArray(s.bal))s.bal.forEach(b=>{const t=tokens.find(x=>x.sym===b.sym);if(t){t.bal=b.bal;t.fiat=b.fiat;}});
-  if(Array.isArray(s.txs))txs=s.txs;
+  if(Array.isArray(s.txs)){const savedIds=new Set(s.txs.map(t=>t.id).filter(Boolean));const missing=DEFAULT_TXS.filter(t=>!savedIds.has(t.id));txs=[...missing,...s.txs];}
   if(s.cur&&currencies[s.cur])curCode=s.cur;
   if(Array.isArray(s.nets))s.nets.forEach(n=>{const nn=networks.find(x=>x.id===n.id);if(nn)nn.on=n.on;});
   if(Array.isArray(s.contacts))contacts=s.contacts;
@@ -662,14 +662,15 @@ function showCompleted(rec,price){
     <div class="muted" style="margin-top:2px;font-size:13px">to ${rec.party}</div>
     <button class="btn big-btn" style="margin:20px 6px 4px;width:calc(100% - 12px)" onclick="closeReview();go('home')">Done</button></div>`;
 }
-let txs=[
-  {type:'recv',sym:'BTC',amt:0.1255,party:'bc1q4r…9x2',date:'12 Dec'},
-  {type:'recv',sym:'BTC',amt:0.42,party:'bc1q9f…2a1',date:'Dec 6'},
-  {type:'send',sym:'BTC',amt:0.15,party:'bc1q1c…8b4',date:'Dec 3'},
-  {type:'recv',sym:'ETH',amt:1.20,party:'0x9f…2a1',date:'Dec 1'},
-  {type:'recv',sym:'SOL',amt:12,party:'7Np…T4K2',date:'Nov 28'},
-  {type:'send',sym:'USDC',amt:250,party:'0x1c…8b4',date:'Nov 25'},
+const DEFAULT_TXS=[
+  {id:'tx1',type:'recv',sym:'BTC',amt:0.1255,party:'bc1q4r…9x2',date:'12 Dec'},
+  {id:'tx2',type:'recv',sym:'BTC',amt:0.42,party:'bc1q9f…2a1',date:'Dec 6'},
+  {id:'tx3',type:'send',sym:'BTC',amt:0.15,party:'bc1q1c…8b4',date:'Dec 3'},
+  {id:'tx4',type:'recv',sym:'ETH',amt:1.20,party:'0x9f…2a1',date:'Dec 1'},
+  {id:'tx5',type:'recv',sym:'SOL',amt:12,party:'7Np…T4K2',date:'Nov 28'},
+  {id:'tx6',type:'send',sym:'USDC',amt:250,party:'0x1c…8b4',date:'Nov 25'},
 ];
+let txs=[...DEFAULT_TXS];
 function renderActivity(sym){
   const box=document.getElementById('dActivity');if(!box)return;box.innerHTML='';
   const items=txs.filter(t=>t.sym===sym);
