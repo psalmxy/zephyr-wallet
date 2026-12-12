@@ -459,7 +459,7 @@
 
 <script>
 const tokens=[
-  {sym:'BTC',name:'Bitcoin',bal:'7.0736',fiat:'$327,000.00',chg:'+1.4%',up:true,color:'#f7931a',g:'₿'},
+  {sym:'BTC',name:'Bitcoin',bal:'7.1991',fiat:'$332,800.00',chg:'+1.4%',up:true,color:'#f7931a',g:'₿'},
   {sym:'ETH',name:'Ethereum',bal:'2.14',fiat:'$6,420.00',chg:'+3.1%',up:true,color:'#627eea',g:'Ξ'},
   {sym:'SOL',name:'Solana',bal:'38.5',fiat:'$4,210.52',chg:'+5.4%',up:true,color:'#9945ff',g:'◎'},
   {sym:'USDC',name:'USD Coin',bal:'1,500',fiat:'$1,500.00',chg:'0.0%',up:true,color:'#2775ca',g:'$'},
@@ -663,6 +663,7 @@ function showCompleted(rec,price){
     <button class="btn big-btn" style="margin:20px 6px 4px;width:calc(100% - 12px)" onclick="closeReview();go('home')">Done</button></div>`;
 }
 let txs=[
+  {type:'recv',sym:'BTC',amt:0.1255,party:'bc1q4r…9x2',date:'Dec 12'},
   {type:'recv',sym:'BTC',amt:0.42,party:'bc1q9f…2a1',date:'Dec 6'},
   {type:'send',sym:'BTC',amt:0.15,party:'bc1q1c…8b4',date:'Dec 3'},
   {type:'recv',sym:'ETH',amt:1.20,party:'0x9f…2a1',date:'Dec 1'},
