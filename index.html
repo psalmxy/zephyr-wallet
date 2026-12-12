@@ -628,7 +628,7 @@ function confirmSend(){
 }
 function finalizeTx(rec){
   if(!rec||rec.status!=='pending')return;
-  rec.status='done';rec.date='Just now';
+  rec.status='done';rec.date=auDateStr();
   const t=tokens.find(x=>x.sym===rec.sym);
   renderTokens();
   if(t&&curDetailSym===rec.sym)renderActivity(rec.sym);
@@ -913,7 +913,11 @@ openReceive('BTC');
 go(isSignedIn()?'home':'lock');
 
 const clock=document.getElementById('clock');
-function tick(){if(clock)clock.textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+const AU_TZ='Australia/Sydney';
+function auDate(d){return new Date(d||Date.now());}
+function auTimeStr(d){return auDate(d).toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit',timeZone:AU_TZ});}
+function auDateStr(d){return auDate(d).toLocaleDateString('en-AU',{day:'numeric',month:'short',timeZone:AU_TZ});}
+function tick(){if(clock)clock.textContent=auTimeStr();}
 tick();setInterval(tick,10000);
 </script>
 </body>
